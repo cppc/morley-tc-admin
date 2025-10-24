@@ -1,16 +1,10 @@
 {
-  "name": "pdf-generation-layer",
+  "name": "tc-pdf-generation",
   "version": "1.0.0",
-  "description": "Lambda layer for PDF generation with all required dependencies",
+  "description": "PDF generation services - clean layer without AWS SDK duplication",
   "type": "module",
   "dependencies": {
     "date-fns": "^3.6.0",
-    "@aws-sdk/client-s3": "^3.600.0",
-    "@aws-sdk/s3-request-presigner": "^3.600.0",
-    "@aws-sdk/client-dynamodb": "^3.600.0",
-    "@aws-sdk/lib-dynamodb": "^3.600.0",
-    "@aws-sdk/client-secrets-manager": "^3.600.0",
-    "axios": "^1.6.0",
     "form-data": "^4.0.0",
     "pdfmake": "^0.2.20"
   }
