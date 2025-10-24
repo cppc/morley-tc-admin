@@ -54,7 +54,7 @@ export const resourceLogger = async (event) => {
   console.log(`📝 Logging ${event.resources?.length || 0} resources`);
   
   // Import DynamoRepository on-demand to avoid circular dependencies
-  const { DynamoRepository } = await import('/opt/lib/fhir/dynamoFHIRRepository.js');
+  const { DynamoRepository } = await import('/opt/nodejs/lib/fhir/dynamoFHIRRepository.js');
   const repository = new DynamoRepository(process.env.RESOURCE_TABLE_NAME);
   
   const response = await repository.createBatch(event.resources);
