@@ -1,0 +1,41 @@
+{
+  "colors": {
+    "primary": "#1f2937",
+    "secondary": "#64748b",
+    "success": "#16a34a",
+    "warning": "#d97706",
+    "danger": "#dc2626",
+    "background": "#ffffff",
+    "lightBackground": "#f8fafc",
+    "border": "#e2e8f0",
+    "text": "#1f2937",
+    "lightText": "#64748b"
+  },
+  "fonts": {
+    "primary": "Inter",
+    "secondary": "Inter",
+    "sizes": {
+      "h1": 24,
+      "h2": 18,
+      "h3": 16,
+      "body": 12,
+      "caption": 10
+    },
+    "weights": {
+      "normal": "normal",
+      "bold": "bold"
+    }
+  },
+  "spacing": {
+    "xs": 4,
+    "sm": 8,
+    "md": 16,
+    "lg": 24,
+    "xl": 32
+  },
+  "borderRadius": {
+    "sm": 4,
+    "md": 8,
+    "lg": 12
+  }
+}

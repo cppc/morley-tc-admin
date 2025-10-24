@@ -1,0 +1,42 @@
+{
+  "admin": {
+    "email": "caserioc+prod@gmail.com"
+  },
+  "resources": {
+    "removalPolicy": "RETAIN"
+  },
+  "polling": {
+    "defaultEnabled": true,
+    "defaultFrequency": "1h"
+  },
+  "api": {
+    "enableLogging": false
+  },
+  "auth": {
+    "passwordPolicy": {
+      "requireSymbols": true,
+      "minLength": 12
+    },
+    "tokenValidity": {
+      "accessToken": "30m",
+      "refreshToken": "7d",
+      "idToken": "30m"
+    }
+  },
+  "stepFunctions": {
+    "schedule": {
+      "enabled": true,
+      "rate": "1h"
+    }
+  },
+  "lambda": {
+    "timeout": "10m",
+    "memorySize": 1024
+  },
+  "reportGenerator": {
+    "pdfOutputMode": "BASE64",
+    "alwaysStoreS3": false,
+    "maxBase64Size": 2097152,
+    "enableFhirIntegration": true
+  }
+}

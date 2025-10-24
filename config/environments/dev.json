@@ -1,0 +1,32 @@
+{
+  "admin": {
+    "email": "caserioc+dev@gmail.com"
+  },
+  "resources": {
+    "removalPolicy": "DESTROY"
+  },
+  "polling": {
+    "defaultEnabled": false,
+    "defaultFrequency": "15m"
+  },
+  "api": {
+    "enableLogging": true
+  },
+  "auth": {
+    "passwordPolicy": {
+      "requireSymbols": false,
+      "minLength": 8
+    }
+  },
+  "stepFunctions": {
+    "schedule": {
+      "enabled": false,
+      "rate": "15m"
+    }
+  },
+  "reportGenerator": {
+    "pdfOutputMode": "NONE",
+    "alwaysStoreS3": true,
+    "enableFhirIntegration": true
+  }
+}

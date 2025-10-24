@@ -1,0 +1,59 @@
+{
+  "project": {
+    "name": "morley-tc",
+    "description": "Thoroughcare Admin System"
+  },
+  "auth": {
+    "passwordPolicy": {
+      "minLength": 8,
+      "requireDigits": true,
+      "requireLowercase": true,
+      "requireSymbols": false,
+      "requireUppercase": true
+    },
+    "tokenValidity": {
+      "accessToken": "1h",
+      "refreshToken": "30d",
+      "idToken": "1h"
+    },
+    "mfa": "OFF",
+    "accountRecovery": "NONE",
+    "selfSignUpEnabled": false
+  },
+  "polling": {
+    "defaultFrequency": "hourly",
+    "defaultEnabled": false,
+    "batchSizes": {
+      "patient": 10,
+      "assessment": 10,
+      "report": 3
+    },
+    "timeouts": {
+      "batchWindow": "5s",
+      "reportBatchWindow": "10s"
+    }
+  },
+  "api": {
+    "enableLogging": true,
+    "corsEnabled": true
+  },
+  "stepFunctions": {
+    "schedule": {
+      "rate": "5m",
+      "enabled": false
+    }
+  },
+  "lambda": {
+    "timeout": "15m",
+    "memorySize": 512
+  },
+  "resources": {
+    "removalPolicy": "DESTROY"
+  },
+  "reportGenerator": {
+    "pdfOutputMode": "BASE64",
+    "alwaysStoreS3": false,
+    "maxBase64Size": 5242880,
+    "enableFhirIntegration": true
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "project": {
+    "name": "morley-tc2"
+  },
+  "admin": {
+    "email": "caserioc+temp@gmail.com"
+  },
+  "resources": {
+    "removalPolicy": "DESTROY"
+  },
+  "polling": {
+    "defaultEnabled": false,
+    "defaultFrequency": "hourly"
+  },
+  "api": {
+    "enableLogging": true
+  },
+  "auth": {
+    "passwordPolicy": {
+      "requireSymbols": false,
+      "minLength": 6
+    }
+  },
+  "stepFunctions": {
+    "schedule": {
+      "enabled": false
+    }
+  },
+  "reportGenerator": {
+    "pdfOutputMode": "NONE",
+    "alwaysStoreS3": false,
+    "enableFhirIntegration": false
+  }
+}

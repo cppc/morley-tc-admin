@@ -1,0 +1,14 @@
+{
+  "name": "morley-common-layer",
+  "version": "1.0.0",
+  "description": "Common utilities and basic functions for Morley PRIMO Lambda functions",
+  "main": "lib/index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"No tests specified\" && exit 0"
+  },
+  "keywords": ["morley", "lambda", "utils", "datetime"],
+  "author": "Morley Medical",
+  "license": "UNLICENSED",
+  "dependencies": {}
+}

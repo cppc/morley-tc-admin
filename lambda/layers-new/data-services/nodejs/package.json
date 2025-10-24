@@ -1,0 +1,15 @@
+{
+  "name": "tc-data-services",
+  "version": "1.0.0",
+  "description": "Patient data operations and FHIR services - single source of truth",
+  "type": "module",
+  "dependencies": {
+    "@medplum/core": "^4.3.11",
+    "@medplum/definitions": "^4.3.11",
+    "@medplum/fhirtypes": "^4.3.11",
+    "moment": "^2.30.1",
+    "ulid": "^3.0.1",
+    "uuid": "^11.0.5",
+    "rfc6902": "^5.1.2"
+  }
+}

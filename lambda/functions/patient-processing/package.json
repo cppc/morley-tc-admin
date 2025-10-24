@@ -1,0 +1,6 @@
+{
+  "name": "patient-processing",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Patient data processing Lambda functions"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "db",
+  "version": "1.0.0",
+  "description": "Lmbda layer for API dependencies and library.",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.713.0",
+    "@aws-sdk/lib-dynamodb": "^3.713.0",
+    "@medplum/core": "^4.3.11",
+    "@medplum/definitions": "^4.3.11",
+    "@medplum/fhirtypes": "^4.3.11",
+    "moment": "^2.30.1",
+    "rfc6902": "^5.1.2",
+    "ulid": "^3.0.1",
+    "uuid": "^11.0.5"
+  }
+}

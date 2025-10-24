@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { TcDebugger } from '../lib/index.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Initialize and run the debugger
+const tcDebugger = new TcDebugger();
+
+try {
+  await tcDebugger.run(process.argv);
+} catch (error) {
+  console.error('Fatal error:', error.message);
+  if (process.env.DEBUG) {
+    console.error(error.stack);
+  }
+  process.exit(1);
+}

@@ -1,0 +1,10 @@
+{
+  "name": "tc-database-layer",
+  "version": "1.0.0",
+  "description": "Database access and AWS DynamoDB SDK",
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.713.0",
+    "@aws-sdk/lib-dynamodb": "^3.713.0"
+  }
+}

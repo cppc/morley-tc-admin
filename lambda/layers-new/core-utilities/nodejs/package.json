@@ -1,0 +1,8 @@
+{
+  "name": "tc-core-utilities",
+  "version": "1.0.0",
+  "description": "Core utilities shared across all TC functions - single source of truth",
+  "type": "module",
+  "dependencies": {
+  }
+}
