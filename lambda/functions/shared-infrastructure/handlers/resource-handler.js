@@ -50,13 +50,28 @@ export const resourceRetriever = async (event) => {
   const { buildSearchParams } = await import('/opt/nodejs/lib/fhir-search-builder.js');
   
   // Build query parameters from multiple sources
+  // searchParams may include _id or _idArray for targeted retrieval
   let queryParams = { ...options, ...searchParams };
+  
+  // Convert _idArray to _id (comma-separated)
+  if (queryParams._idArray && Array.isArray(queryParams._idArray)) {
+    const idCount = queryParams._idArray.length;
+    queryParams._id = queryParams._idArray.join(',');
+    delete queryParams._idArray;
+    console.log(`🎯 Targeting ${idCount} specific ${resourceType}(s) via _id`);
+  }
   
   // Apply filters from context if present
   const filters = state?.context?.options?.filters;
   if (filters) {
     const filterParams = buildSearchParams(resourceType, filters);
     queryParams = { ...queryParams, ...filterParams };
+  }
+  
+  // Log targeting info if _id present
+  if (queryParams._id) {
+    const ids = queryParams._id.split(',');
+    console.log(`🎯 Targeting ${ids.length} specific ${resourceType}(s) via _id`);
   }
   
   console.log(`👥 Retrieving ${resourceType} resources`, { 
