@@ -1,0 +1,13 @@
+{
+  "options": {
+    "enableLogging": false,
+    "retrievalOptions": {
+      "_count": 1000
+    },
+    "outputConfig": {
+      "type": "cloudwatch",
+      "logGroupName": "/aws/tc-admin/patient-data-sync",
+      "logStreamName": "test-execution"
+    }
+  }
+}
