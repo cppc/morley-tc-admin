@@ -41,6 +41,50 @@ async function getApiUrl() {
 export const resourceRetriever = async (event) => {
   const { token, resourceType, options, searchParams, state, workflow, nextUrl: directNextUrl } = event;
   
+  // Check for replay mode - retrieve from DynamoDB instead of API
+  const replayMode = state?.context?.options?.replayMode;
+  if (replayMode?.enabled) {
+    console.log(`🔄 REPLAY MODE: Retrieving ${resourceType} from repository`);
+    const { DynamoRepository } = await import('/opt/nodejs/lib/fhir/dynamoFHIRRepository.js');
+    const repository = new DynamoRepository(process.env.RESOURCE_TABLE_NAME);
+    
+    // Query all resources of this type from DynamoDB
+    const allResources = await repository.getResources(resourceType);
+    
+    // Apply pagination
+    const maxPages = options?.maxPages || state?.context?.options?.retrievalOptions?.maxPages || 10;
+    const currentPage = (workflow?.pagination?.currentPage || 0) + 1;
+    const pageSize = options?._count || state?.context?.options?.retrievalOptions?._count || 100;
+    
+    const startIdx = (currentPage - 1) * pageSize;
+    const endIdx = startIdx + pageSize;
+    const items = allResources.slice(startIdx, endIdx);
+    const hasMore = endIdx < allResources.length;
+    const shouldContinue = hasMore && currentPage < maxPages;
+    
+    console.log(`✅ Retrieved ${items.length} ${resourceType} resources from repository (page ${currentPage}/${maxPages}, total: ${allResources.length})`);
+    
+    // Return in same format as API retrieval with pagination
+    return {
+      items,
+      pagination: {
+        currentPage,
+        maxPages,
+        shouldContinue,
+        hasMore
+      },
+      totalCount: allResources.length,
+      retrievalMetrics: {
+        resourceType,
+        itemCount: items.length,
+        page: currentPage,
+        hasMore,
+        rateLimited: false,
+        fromRepository: true
+      }
+    };
+  }
+  
   // Extract nextUrl from workflow.pagination if present (for pagination loops)
   const nextUrl = directNextUrl || workflow?.pagination?.nextUrl || null;
   
