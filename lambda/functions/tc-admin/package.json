@@ -1,0 +1,7 @@
+{
+  "name": "tc-admin",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ThoroughCare Admin API Lambda function",
+  "main": "tc-admin.js"
+}
