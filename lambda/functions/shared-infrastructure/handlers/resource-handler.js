@@ -36,20 +36,36 @@ async function getApiUrl() {
 /**
  * Retrieve FHIR resources
  * Used by Step Functions - works with canonical state structure
- * Supports rate limiting and pagination
+ * Supports rate limiting, pagination, and filtering
  */
 export const resourceRetriever = async (event) => {
-  const { token, resourceType, options, state, nextUrl } = event;
+  const { token, resourceType, options, searchParams, state, workflow, nextUrl: directNextUrl } = event;
   
-  console.log(`👥 Retrieving ${resourceType} resources`, { 
-    options,
-    nextUrl: nextUrl ? 'using pagination' : 'initial request',
-    executionId: state?.executionId || 'unknown'
-  });
-
+  // Extract nextUrl from workflow.pagination if present (for pagination loops)
+  const nextUrl = directNextUrl || workflow?.pagination?.nextUrl || null;
+  
   // Import utilities
   const { createRateLimiter } = await import('/opt/nodejs/lib/rate-limiter.js');
   const { logStateSize } = await import('/opt/nodejs/lib/state-size-utils.js');
+  const { buildSearchParams } = await import('/opt/nodejs/lib/fhir-search-builder.js');
+  
+  // Build query parameters from multiple sources
+  let queryParams = { ...options, ...searchParams };
+  
+  // Apply filters from context if present
+  const filters = state?.context?.options?.filters;
+  if (filters) {
+    const filterParams = buildSearchParams(resourceType, filters);
+    queryParams = { ...queryParams, ...filterParams };
+  }
+  
+  console.log(`👥 Retrieving ${resourceType} resources`, { 
+    queryParams,
+    nextUrl: nextUrl ? 'using pagination' : 'initial request',
+    executionId: state?.executionId || 'unknown',
+    currentPage: workflow?.pagination?.currentPage || 0,
+    hasFilters: !!filters
+  });
 
   // Log state size if state provided
   if (state) {
@@ -82,15 +98,15 @@ export const resourceRetriever = async (event) => {
     });
     results = response.data;
   } else {
-    results = await retrieveResources(apiUrl, resourceType, token, options);
+    results = await retrieveResources(apiUrl, resourceType, token, queryParams);
   }
   
   const items = transformBundleEntries(results);
   const pagination = results.link ? extractPaginationInfo(results.link) : null;
   
-  // Check pagination limits from options
-  const maxPages = state?.context?.options?.retrievalOptions?.maxPages || 10;
-  const currentPage = (state?.workflow?.pagination?.currentPage || 0) + 1;
+  // Check pagination limits from options or workflow
+  const maxPages = options?.maxPages || state?.context?.options?.retrievalOptions?.maxPages || 10;
+  const currentPage = (workflow?.pagination?.currentPage || 0) + 1;
   
   // Determine if we should continue pagination
   const shouldContinue = pagination?.hasMore && currentPage < maxPages;

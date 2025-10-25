@@ -3,6 +3,9 @@
  * Validates and provides defaults for state machine execution options
  */
 
+import { validateTargeting } from './execution-targeting.js';
+import { validateSearchParams } from './fhir-search-builder.js';
+
 /**
  * Default options
  */
@@ -84,11 +87,23 @@ export function validateOptions(options = {}, env = process.env) {
   });
   
   // Validate specific fields
-  validateAuthUrl(validated.authUrl);
-  validateWindowSize(validated.windowSize);
-  validateMaxResources(validated.maxResources);
-  validateFilter(validated.filter);
-  validateOutput(validated.output, env);
+  if (validated.authUrl) validateAuthUrl(validated.authUrl);
+  if (validated.windowSize) validateWindowSize(validated.windowSize);
+  if (validated.maxResources) validateMaxResources(validated.maxResources);
+  if (validated.filter) validateFilter(validated.filter);
+  if (validated.output) validateOutput(validated.output, env);
+  
+  // Validate new Phase 4 options
+  if (validated.targeting) {
+    const targetingValidation = validateTargeting(validated.targeting);
+    if (!targetingValidation.valid) {
+      throw new Error(`Targeting validation failed: ${targetingValidation.errors.join(', ')}`);
+    }
+  }
+  
+  if (validated.filters) {
+    validateFilters(validated.filters);
+  }
   
   return validated;
 }
@@ -133,7 +148,7 @@ function validateMaxResources(maxResources) {
 }
 
 /**
- * Validate filter options
+ * Validate filter options (legacy)
  * @param {Object} filter
  * @throws {Error} if invalid
  */
@@ -160,6 +175,96 @@ function validateFilter(filter) {
     if (filter.patient.length === 0) {
       throw new Error('filter.patient must not be empty');
     }
+  }
+}
+
+/**
+ * Validate filters configuration (Phase 4)
+ * @param {Object} filters
+ * @throws {Error} if invalid
+ */
+function validateFilters(filters) {
+  if (!filters || typeof filters !== 'object') {
+    throw new Error('filters must be an object');
+  }
+  
+  // Validate dateRange
+  if (filters.dateRange) {
+    validateDateRange(filters.dateRange);
+  }
+  
+  // Validate resourceFilters
+  if (filters.resourceFilters) {
+    if (typeof filters.resourceFilters !== 'object') {
+      throw new Error('filters.resourceFilters must be an object');
+    }
+    
+    // Validate each resource type's filters
+    for (const [resourceType, resourceFilters] of Object.entries(filters.resourceFilters)) {
+      const validation = validateSearchParams(resourceType, resourceFilters);
+      if (!validation.valid) {
+        throw new Error(`Invalid filters for ${resourceType}: ${validation.errors.join(', ')}`);
+      }
+    }
+  }
+  
+  // Validate modifiedSince
+  if (filters.modifiedSince) {
+    if (typeof filters.modifiedSince !== 'string') {
+      throw new Error('filters.modifiedSince must be a date string (YYYY-MM-DD)');
+    }
+    // Validate date format
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(filters.modifiedSince)) {
+      throw new Error('filters.modifiedSince must be in YYYY-MM-DD format');
+    }
+  }
+  
+  // Validate sort
+  if (filters.sort !== undefined && typeof filters.sort !== 'string' && !Array.isArray(filters.sort)) {
+    throw new Error('filters.sort must be a string or array of strings');
+  }
+}
+
+/**
+ * Validate date range configuration
+ * @param {Object} dateRange
+ * @throws {Error} if invalid
+ */
+function validateDateRange(dateRange) {
+  if (typeof dateRange !== 'object') {
+    throw new Error('filters.dateRange must be an object');
+  }
+  
+  const { start, end, field } = dateRange;
+  
+  // Validate start date
+  if (start !== undefined) {
+    if (typeof start !== 'string') {
+      throw new Error('filters.dateRange.start must be a date string');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+      throw new Error('filters.dateRange.start must be in YYYY-MM-DD format');
+    }
+  }
+  
+  // Validate end date
+  if (end !== undefined) {
+    if (typeof end !== 'string') {
+      throw new Error('filters.dateRange.end must be a date string');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+      throw new Error('filters.dateRange.end must be in YYYY-MM-DD format');
+    }
+  }
+  
+  // Validate field (if specified)
+  if (field !== undefined && typeof field !== 'string') {
+    throw new Error('filters.dateRange.field must be a string');
+  }
+  
+  // At least one of start or end must be specified
+  if (!start && !end) {
+    throw new Error('filters.dateRange must specify at least start or end');
   }
 }
 

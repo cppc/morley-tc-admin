@@ -1,0 +1,33 @@
+{
+  "options": {
+    "enableLogging": false,
+    "filters": {
+      "dateRange": {
+        "start": "2025-10-15",
+        "end": "2025-10-25"
+      },
+      "resourceFilters": {
+        "Observation": {
+          "category": "vital-signs,laboratory",
+          "status": "final"
+        }
+      },
+      "modifiedSince": "2025-10-15"
+    },
+    "retrievalOptions": {
+      "_count": 100,
+      "maxPages": 10
+    },
+    "rateLimits": {
+      "enabled": true,
+      "requestsPerSecond": 10,
+      "requestsPerMinute": 200,
+      "burstSize": 15
+    },
+    "outputConfig": {
+      "type": "cloudwatch",
+      "logGroupName": "/aws/tc-admin/patient-data-sync",
+      "logStreamName": "phase4-recent-only-test"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "options": {
+    "enableLogging": false,
+    "targeting": {
+      "organizationIds": [3401]
+    },
+    "filters": {
+      "dateRange": {
+        "start": "2025-01-01"
+      },
+      "resourceFilters": {
+        "Observation": {
+          "category": "vital-signs",
+          "status": "final"
+        },
+        "Patient": {
+          "active": "true"
+        }
+      }
+    },
+    "retrievalOptions": {
+      "_count": 100,
+      "maxPages": 5
+    },
+    "rateLimits": {
+      "enabled": true,
+      "requestsPerSecond": 10,
+      "requestsPerMinute": 200,
+      "burstSize": 15
+    },
+    "outputConfig": {
+      "type": "cloudwatch",
+      "logGroupName": "/aws/tc-admin/patient-data-sync",
+      "logStreamName": "phase4-single-org-test"
+    }
+  }
+}
