@@ -50,6 +50,9 @@
   "resources": {
     "removalPolicy": "DESTROY"
   },
+  "dynamodb": {
+    "encryptionAtRest": false
+  },
   "reportGenerator": {
     "pdfOutputMode": "BASE64",
     "alwaysStoreS3": false,

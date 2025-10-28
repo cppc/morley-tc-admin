@@ -5,6 +5,9 @@
   "resources": {
     "removalPolicy": "RETAIN"
   },
+  "dynamodb": {
+    "encryptionAtRest": true
+  },
   "polling": {
     "defaultEnabled": true,
     "defaultFrequency": "1h"
