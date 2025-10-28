@@ -26,15 +26,23 @@ async function mapWithConcurrency(items, asyncFn, concurrency = 10) {
 // Global service instances - will be reused across Lambda invocations in the same execution context
 let codesService;
 let codesHelpers;
+let panelCacheInitialized = false;
 
 // Initialize services (happens once per execution context)
-export function initializeServices() {
+export async function initializeServices() {
   if (!codesService) {
     const tableName = process.env.HEALTHCARE_CODES_TABLE || 'healthcare-codes';
     const region = process.env.AWS_REGION || 'us-east-1';
 
     codesService = createHealthcareCodesService(tableName, region);
     codesHelpers = createHealthcareCodesHelpers(codesService);
+    
+    // Pre-build panel cache on cold start to avoid repeated calls
+    if (!panelCacheInitialized) {
+      await codesService.buildPanelCache();
+      panelCacheInitialized = true;
+      console.log('Panel cache initialized at Lambda startup');
+    }
   }
 }
 
@@ -43,25 +51,35 @@ export const getInterpCodes = async () => {
 }
 
 export const getCodeBase = async (observations, patient) => {
-  // const obsKeys = observations.map(observation => ([observation.system, observation.code]));
-  // const obsKeySet = [...new Set(obsKeys.map(ok => `${ok[0]}#${ok[1]}`))];
+  // Extract unique (system, code) pairs to minimize DynamoDB calls
+  const uniqueCodes = [...new Set(observations.map(o => `${o.system}#${o.code}`))]
+    .map(key => {
+      const [system, code] = key.split('#');
+      return { system, code };
+    });
 
-  // Use controlled concurrency to avoid socket exhaustion
-  const concurrency = parseInt(process.env.CODES_CONCURRENCY_LIMIT) || 10;
-  const codeList = await mapWithConcurrency(observations, async (o) => {
+  console.log(`Processing ${observations.length} observations with ${uniqueCodes.length} unique codes`);
+
+  // Single batch fetch for all unique codes - much more efficient than individual calls
+  const standardCodes = await codesService.batchGetCodes(uniqueCodes);
+  const standardCodesMap = standardCodes.reduce((acc, code) => {
+    if (code) {
+      acc[`${code.system}#${code.code}`] = code;
+    }
+    return acc;
+  }, {});
+
+  // Now process observations using the pre-fetched data
+  const codeList = observations.map(o => {
     const {system, code, type, display} = o;
-    const standardCode = await getCodeData(system, code);
+    const standardCode = standardCodesMap[`${system}#${code}`] || {};
     const classifierCode = getCodeDescription(patient.gender, system, code);
-
-    // console.debug("Observation: ", o);
-    // console.debug("Standard code: ", standardCode);
-    // console.debug("Classifier: ", classifierCode);
 
     let codeResult = {
       system,
       code,
       type,
-      system_short: standardCode.system_short,
+      system_short: standardCode.system_short || SYSTEM_MAP[system],
     }
     if (type.startsWith('vital')) {
       codeResult.units = o.units ?? display;
@@ -73,12 +91,9 @@ export const getCodeBase = async (observations, patient) => {
     } else {
       codeResult.display = display ?? classifierCode.display ?? standardCode.display;
     }
-    // console.debug("Code DB: ", codeResult);
     codeResult.assessmentKey = getCodeKey(type, system, code);
     return codeResult;
-  }, concurrency);
-
-  // console.debug("Code list:", codeList);
+  });
 
   const codeBase = codeList.reduce((acc, c) => {
     const key = SYSTEM_MAP[c.system] + "#" + c.code;
@@ -153,18 +168,36 @@ export const getCodeKey = (type, system, code) => {
 export const mapKey = k => SYSTEM_MAP[k.split('#')[0]] + "#" + k.split('#')[1];
 
 export const getPanels = async (codeBase) => {
-  // Use controlled concurrency to avoid socket exhaustion
-  const concurrency = parseInt(process.env.CODES_CONCURRENCY_LIMIT) || 10;
-  const allPanels = await mapWithConcurrency(Object.values(codeBase), async (code) => {
-    return [code, await codesService.getPanel(code.system, code.code)]
-  }, concurrency);
+  // Get unique codes only - no need to look up the same code multiple times
+  const uniqueCodes = Object.values(codeBase);
+  const uniquePanelLookups = new Map();
+  
+  console.log(`Looking up panels for ${uniqueCodes.length} unique codes`);
+
+  // Since panel cache is now pre-built, these lookups should be instant (from cache)
+  // No async calls needed - getPanel is now synchronous lookup from cache
+  for (const code of uniqueCodes) {
+    const key = `${code.system}#${code.code}`;
+    if (!uniquePanelLookups.has(key)) {
+      const panel = await codesService.getPanel(code.system, code.code);
+      uniquePanelLookups.set(key, [code, panel]);
+    }
+  }
+
+  const allPanels = Array.from(uniquePanelLookups.values());
   console.debug("All panels:", allPanels);
-  let validPanels = allPanels.filter(p => p[1] !== undefined);
-  const validCodes = [...(new Set(validPanels.map(p => p[1])))];
-  const panelData = await codesService.batchGetCodes(validCodes.map(p => ({
-    system: p.split('#')[0],
-    code: p.split('#')[1],
-  })));
+  
+  const validPanels = allPanels.filter(p => p[1] !== undefined);
+  const uniquePanelCodes = [...new Set(validPanels.map(p => p[1]))];
+  
+  // Single batch fetch for all unique panel codes
+  const panelData = uniquePanelCodes.length > 0 
+    ? await codesService.batchGetCodes(uniquePanelCodes.map(p => ({
+        system: p.split('#')[0],
+        code: p.split('#')[1],
+      })))
+    : [];
+    
   console.debug("Panel data:", panelData);
   const panelBase = panelData.reduce((panels, panel) => {
     if (panel && !panels[mapKey(panel.GSI1SK)]) {

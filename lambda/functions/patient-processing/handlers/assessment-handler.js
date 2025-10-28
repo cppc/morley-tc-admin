@@ -16,7 +16,7 @@ export const handler = async (event, context) => {
   });
 
   // Initialize services (from original code)
-  initializeServices();
+  await initializeServices();
 
   const batchProcessor = new BatchProcessor();
   const assessmentService = new AssessmentService();
