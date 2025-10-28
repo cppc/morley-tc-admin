@@ -4,6 +4,25 @@ import {
 } from '/opt/lib/api/assessments/healthcare-codes-service.js';
 import {describe_code, labInfo, vitalsInfo} from '/opt/lib/api/assessments/diag-codes.js';
 
+/**
+ * Process items in batches with controlled concurrency to avoid socket exhaustion
+ * @param {Array} items - Items to process
+ * @param {Function} asyncFn - Async function to apply to each item
+ * @param {number} concurrency - Maximum number of concurrent operations (default: 10)
+ * @returns {Promise<Array>} Results array
+ */
+async function mapWithConcurrency(items, asyncFn, concurrency = 10) {
+  const results = [];
+  
+  for (let i = 0; i < items.length; i += concurrency) {
+    const batch = items.slice(i, i + concurrency);
+    const batchResults = await Promise.all(batch.map(asyncFn));
+    results.push(...batchResults);
+  }
+  
+  return results;
+}
+
 // Global service instances - will be reused across Lambda invocations in the same execution context
 let codesService;
 let codesHelpers;
@@ -27,7 +46,9 @@ export const getCodeBase = async (observations, patient) => {
   // const obsKeys = observations.map(observation => ([observation.system, observation.code]));
   // const obsKeySet = [...new Set(obsKeys.map(ok => `${ok[0]}#${ok[1]}`))];
 
-  const codeList = await Promise.all(observations.map(async o => {
+  // Use controlled concurrency to avoid socket exhaustion
+  const concurrency = parseInt(process.env.CODES_CONCURRENCY_LIMIT) || 10;
+  const codeList = await mapWithConcurrency(observations, async (o) => {
     const {system, code, type, display} = o;
     const standardCode = await getCodeData(system, code);
     const classifierCode = getCodeDescription(patient.gender, system, code);
@@ -55,7 +76,7 @@ export const getCodeBase = async (observations, patient) => {
     // console.debug("Code DB: ", codeResult);
     codeResult.assessmentKey = getCodeKey(type, system, code);
     return codeResult;
-  }));
+  }, concurrency);
 
   // console.debug("Code list:", codeList);
 
@@ -132,9 +153,11 @@ export const getCodeKey = (type, system, code) => {
 export const mapKey = k => SYSTEM_MAP[k.split('#')[0]] + "#" + k.split('#')[1];
 
 export const getPanels = async (codeBase) => {
-  const allPanels = await Promise.all(Object.values(codeBase).map(async code => {
+  // Use controlled concurrency to avoid socket exhaustion
+  const concurrency = parseInt(process.env.CODES_CONCURRENCY_LIMIT) || 10;
+  const allPanels = await mapWithConcurrency(Object.values(codeBase), async (code) => {
     return [code, await codesService.getPanel(code.system, code.code)]
-  }));
+  }, concurrency);
   console.debug("All panels:", allPanels);
   let validPanels = allPanels.filter(p => p[1] !== undefined);
   const validCodes = [...(new Set(validPanels.map(p => p[1])))];

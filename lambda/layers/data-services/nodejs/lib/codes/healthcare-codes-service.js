@@ -67,8 +67,16 @@ export const commonPanels = [
 
 export class HealthcareCodesService {
   constructor(tableName, region = 'us-east-1') {
-    // Initialize DynamoDB client - Lambda execution context reuse will cache this
-    this.client = new DynamoDBClient({region});
+    // Initialize DynamoDB client with optimized connection settings for Lambda
+    this.client = new DynamoDBClient({
+      region,
+      maxAttempts: 3,
+      requestHandler: {
+        // Configure connection pool to handle concurrent requests
+        connectionTimeout: 3000,
+        requestTimeout: 5000,
+      }
+    });
     this.dynamodb = DynamoDBDocumentClient.from(this.client, {
       marshallOptions: {
         removeUndefinedValues: true,
